@@ -1,10 +1,6 @@
 ﻿using DoctorPatientTracking.API.Tenant;
-using DoctorPatientTracking.Domain.Abstractions;
-using DoctorPatientTracking.Domain.Models;
-using DoctorPatientTracking.Shared.Enums;
 using DoctorPatientTracking.Tests.UnitTest;
 using Microsoft.AspNetCore.Identity;
-using Moq;
 
 namespace DoctorPatientTracking.Tests.UnitTest
 {

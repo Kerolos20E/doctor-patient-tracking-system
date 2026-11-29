@@ -1,12 +1,4 @@
-﻿using DoctorPatientTracking.Domain.Abstractions;
-using DoctorPatientTracking.Domain.Exceptions;
-using DoctorPatientTracking.Domain.Models;
-using DoctorPatientTracking.Services.Implementation;
-using DoctorPatientTracking.Services.Mappers;
-using DoctorPatientTracking.Shared.Dtos.TimeWork;
-using DoctorPatientTracking.Shared.Enums;
-using Moq;
-using Xunit;
+﻿using DoctorPatientTracking.Shared.Dtos.TimeWork;
 
 namespace DoctorPatientTracking.Tests.UnitTest.Services
 {

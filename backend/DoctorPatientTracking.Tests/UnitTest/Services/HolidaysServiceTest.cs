@@ -1,12 +1,4 @@
-﻿using DoctorPatientTracking.Domain.Abstractions;
-using DoctorPatientTracking.Domain.Exceptions;
-using DoctorPatientTracking.Domain.Models;
-using DoctorPatientTracking.Services.Implementation;
-using DoctorPatientTracking.Services.Mappers;
-using Moq;
-using Xunit;
-
-namespace DoctorPatientTracking.Tests.UnitTest.Services
+﻿namespace DoctorPatientTracking.Tests.UnitTest.Services
 {
     public class HolidaysServiceTest
     {
