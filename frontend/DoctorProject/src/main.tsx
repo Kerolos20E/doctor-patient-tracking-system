@@ -6,12 +6,13 @@ import "./styles/index.css";
 // import FinancePage from "./pages/clinic/FinancePage";
 // import MedicalRecordsPage from "./pages/patient/MedicalRecordsPage";
 // import QueuePage from "./pages/patient/QueuePage";
-import PrescriptionPage from "./pages/clinic/PrescriptionPage";
+// import PrescriptionPage from "./pages/clinic/PrescriptionPage";
+import TodayPatientsPage from "./pages/clinic/TodayPatientsPage";
 // import BookAppointmentPage from "@/pages/patient/BookAppointmentPage";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {/* <BookAppointmentPage /> */}
-    <PrescriptionPage />
+    <TodayPatientsPage />
   </StrictMode>
 );
