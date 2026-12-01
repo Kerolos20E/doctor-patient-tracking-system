@@ -7,12 +7,13 @@ import "./styles/index.css";
 // import MedicalRecordsPage from "./pages/patient/MedicalRecordsPage";
 // import QueuePage from "./pages/patient/QueuePage";
 // import PrescriptionPage from "./pages/clinic/PrescriptionPage";
-import TodayPatientsPage from "./pages/clinic/TodayPatientsPage";
+// import TodayPatientsPage from "./pages/clinic/TodayPatientsPage";
+import DashboardHomePage from "./pages/clinic/DashboardHomePage";
 // import BookAppointmentPage from "@/pages/patient/BookAppointmentPage";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {/* <BookAppointmentPage /> */}
-    <TodayPatientsPage />
+    <DashboardHomePage />
   </StrictMode>
 );
