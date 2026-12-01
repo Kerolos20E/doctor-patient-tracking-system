@@ -90,17 +90,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponseOfUserResultDto"
+                  "$ref": "#/components/schemas/ApiResponseOfstring"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponseOfUserResultDto"
+                  "$ref": "#/components/schemas/ApiResponseOfstring"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ApiResponseOfUserResultDto"
+                  "$ref": "#/components/schemas/ApiResponseOfstring"
                 }
               }
             }
@@ -139,6 +139,153 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseOfUserResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/VerfiedAccount": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailWithOtpDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailWithOtpDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailWithOtpDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/ForgetPassword": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgetPasswordDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgetPasswordDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgetPasswordDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Auth/ResetPassword": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
                 }
               }
             }
@@ -1549,6 +1696,58 @@
         }
       }
     },
+    "/api/TestEmail": {
+      "post": {
+        "tags": [
+          "TestEmail"
+        ],
+        "parameters": [
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "subject",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "body",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/TimeWork": {
       "post": {
         "tags": [
@@ -1771,13 +1970,9 @@
   "components": {
     "schemas": {
       "AddSecretaryDto": {
-        "required": [
-          "phone"
-        ],
         "type": "object",
         "properties": {
           "phone": {
-            "maxLength": 20,
             "type": "string"
           }
         }
@@ -2713,6 +2908,32 @@
           }
         }
       },
+      "EmailWithOtpDto": {
+        "required": [
+          "emial",
+          "otp"
+        ],
+        "type": "object",
+        "properties": {
+          "emial": {
+            "type": "string"
+          },
+          "otp": {
+            "type": "string"
+          }
+        }
+      },
+      "ForgetPasswordDto": {
+        "required": [
+          "emial"
+        ],
+        "type": "object",
+        "properties": {
+          "emial": {
+            "type": "string"
+          }
+        }
+      },
       "Gender": {
         "type": "integer"
       },
@@ -2734,14 +2955,9 @@
         "format": "binary"
       },
       "LoginDto": {
-        "required": [
-          "email",
-          "password"
-        ],
         "type": "object",
         "properties": {
           "email": {
-            "maxLength": 300,
             "type": "string"
           },
           "password": {
@@ -2879,20 +3095,9 @@
         }
       },
       "RegisterDto": {
-        "required": [
-          "email",
-          "password",
-          "confirmedPassword",
-          "phone",
-          "firstName",
-          "lastName",
-          "gender",
-          "birthDate"
-        ],
         "type": "object",
         "properties": {
           "email": {
-            "maxLength": 300,
             "type": "string"
           },
           "password": {
@@ -2902,15 +3107,12 @@
             "type": "string"
           },
           "phone": {
-            "maxLength": 20,
             "type": "string"
           },
           "firstName": {
-            "maxLength": 20,
             "type": "string"
           },
           "lastName": {
-            "maxLength": 20,
             "type": "string"
           },
           "gender": {
@@ -2925,6 +3127,25 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ResetPasswordDto": {
+        "required": [
+          "email",
+          "otp",
+          "newPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "otp": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string"
           }
         }
       },
@@ -3029,59 +3250,42 @@
         "type": "integer"
       },
       "UpdateClinicDetailsDto": {
-        "required": [
-          "nameOfClinic",
-          "specialty",
-          "governorate",
-          "city",
-          "phoneNumber",
-          "email"
-        ],
         "type": "object",
         "properties": {
           "nameOfClinic": {
-            "maxLength": 200,
             "type": "string"
           },
           "logoUrl": {
-            "maxLength": 300,
             "type": [
               "null",
               "string"
             ]
           },
           "specialty": {
-            "maxLength": 50,
             "type": "string"
           },
           "governorate": {
-            "maxLength": 50,
             "type": "string"
           },
           "city": {
-            "maxLength": 50,
             "type": "string"
           },
           "addressDetails": {
-            "maxLength": 300,
             "type": [
               "null",
               "string"
             ]
           },
           "addressLocationUrl": {
-            "maxLength": 300,
             "type": [
               "null",
               "string"
             ]
           },
           "phoneNumber": {
-            "maxLength": 20,
             "type": "string"
           },
           "email": {
-            "maxLength": 300,
             "type": "string"
           }
         }
@@ -3168,12 +3372,6 @@
               "null",
               "string"
             ]
-          },
-          "roles": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           }
         }
       },
@@ -3215,6 +3413,9 @@
     },
     {
       "name": "MedicineContoller"
+    },
+    {
+      "name": "TestEmail"
     },
     {
       "name": "TimeWork"
