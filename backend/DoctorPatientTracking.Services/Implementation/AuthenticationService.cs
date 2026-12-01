@@ -12,13 +12,9 @@ using System.Text;
 
 namespace DoctorPatientTracking.Services.Implementation
 {
-    public class AuthenticationService(
-        UserManager<ApplicationUser> _userManager,
-        IOptions<JWT> jwt,
-        IRefreshTokenRepo _refreshToken,
-        ITenantProvider _tenant,
-        IFileService _fileService,
-        UserMapper _mapper) : IAuthenticationService
+    public class AuthenticationService(UserManager<ApplicationUser> _userManager,
+        IOptions<JWT> jwt, IRefreshTokenRepo _refreshToken, ITenantProvider _tenant,
+        IFileService _fileService, UserMapper _mapper, IOtpService _otpService) : IAuthenticationService
     {
         public async Task<ApiResponse<UserResultDto>> Login(LoginDto user)
         {
@@ -28,6 +24,8 @@ namespace DoctorPatientTracking.Services.Implementation
             if (!await _userManager.CheckPasswordAsync(currentuser, user.Password))
                 throw new UnauthenticationException("Password or Mailing is Wrong");
 
+            if (!currentuser.EmailConfirmed)
+                throw new UnauthenticationException("Account isn't Verified");
             string token = await CreateToken(currentuser);
 
             string refreshTokenn = CreateRefreshToken();
@@ -36,7 +34,7 @@ namespace DoctorPatientTracking.Services.Implementation
             return ApiResponse<UserResultDto>.Success(new(token, refreshTokenn), "");
         }
 
-        public async Task<ApiResponse<UserResultDto>> Register(RegisterDto user)
+        public async Task<ApiResponse<bool>> Register(RegisterDto user)
         {
             if (!_tenant.HasTenant) throw new BadRequestException("Clinic not resolved");
             if (user.Password != user.ConfirmedPassword)
@@ -51,11 +49,9 @@ namespace DoctorPatientTracking.Services.Implementation
                 throw new BadRequestException($"Failed to register {user.FirstName} : {errors}");
             }
             await _userManager.AddToRoleAsync(originalUser, "Patient");
-            string token = await CreateToken(originalUser);
 
-            string refreshTokenn = CreateRefreshToken();
-            await _refreshToken.AddAsync(refreshTokenn, originalUser.Id);
-            return ApiResponse<UserResultDto>.Success(new(token, refreshTokenn), "");
+            _otpService.SendOtp(originalUser.Id, originalUser.Email!);
+            return ApiResponse<bool>.Success(true, "Sent your otp.");
         }
 
         public async Task<ApiResponse<UserResultDto>> LoginWithRefreshToken(string refreshToken)
@@ -156,5 +152,57 @@ namespace DoctorPatientTracking.Services.Implementation
 
         private string CreateRefreshToken()
             => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
+        public async Task<ApiResponse<bool>> ForgetPassword(ForgetPasswordDto dto)
+        {
+            if (!_tenant.HasTenant) throw new BadRequestException("Clinic not resolved");
+            var user = await _userManager.FindByEmailAsync(dto.Emial) ??
+                throw new NotFoundException("Not Found Account with this email.");
+
+            _otpService.SendOtp(user.Id, user.Email!);
+
+            return ApiResponse<bool>.Success(true, "Sent OTP.");
+        }
+
+        public async Task<ApiResponse<bool>> ResetPassword(ResetPasswordDto dto)
+        {
+            if (!_tenant.HasTenant) throw new BadRequestException("Clinic not resolved");
+            var user = await _userManager.FindByEmailAsync(dto.Email) ??
+               throw new NotFoundException("Not Found Account with this email.");
+
+            foreach (var validator in _userManager.PasswordValidators)
+            {
+                var validation = await validator.ValidateAsync(_userManager, user, dto.NewPassword);
+                if (!validation.Succeeded)
+                {
+                    var errors = string.Join(',', validation.Errors.Select(e => e.Description));
+                    throw new BadRequestException(errors);
+                }
+            }
+            bool flag = await _otpService.VerifyOtp(user.Id, dto.Otp);
+            if (!flag)
+                throw new BadRequestException("OTP is incorrect please try again.");
+
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            var result = await _userManager.ResetPasswordAsync(user, token, dto.NewPassword);
+
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(',', result.Errors.Select(e => e.Description));
+                throw new BadRequestException(errors);
+            }
+
+            return ApiResponse<bool>.Success(true, "Password changed successfully.");
+        }
+
+        public async Task<ApiResponse<bool>> VerfiedAccount(EmailWithOtpDto dto)
+        {
+            if (!_tenant.HasTenant) throw new BadRequestException("Clinic not resolved");
+            var user = await _userManager.FindByEmailAsync(dto.Emial) ??
+                throw new NotFoundException("Not Found Account with this email.");
+            bool flag = await _otpService.VerifyOtp(user.Id, dto.otp);
+            string message = (flag ? "Account is Verfied now." : "OTP is incorrect please try again.");
+            return ApiResponse<bool>.Success(flag, message);
+        }
     }
 }

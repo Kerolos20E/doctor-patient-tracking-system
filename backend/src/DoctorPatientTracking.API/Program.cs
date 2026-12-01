@@ -109,6 +109,7 @@ public class Program
         builder.Services.AddScoped<IMedicineService, MedicineService>();
         builder.Services.AddScoped<IDoctorReviewService, DoctorReviewService>();
         builder.Services.AddScoped<IMailingService, MailingService>();
+        builder.Services.AddScoped<IOtpService, OtpService>();
         builder.Services.AddScoped<UserMapper>();
         builder.Services.AddScoped<TimeOfWorkMapper>();
         builder.Services.AddScoped<ClinicServiceMapper>();

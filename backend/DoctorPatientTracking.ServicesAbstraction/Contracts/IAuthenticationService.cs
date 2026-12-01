@@ -7,7 +7,13 @@ namespace DoctorPatientTracking.ServicesAbstraction.Contracts
     {
         Task<ApiResponse<UserResultDto>> Login(LoginDto user);
 
-        Task<ApiResponse<UserResultDto>> Register(RegisterDto user);
+        Task<ApiResponse<bool>> Register(RegisterDto user);
+
+        Task<ApiResponse<bool>> ForgetPassword(ForgetPasswordDto dto);
+
+        Task<ApiResponse<bool>> ResetPassword(ResetPasswordDto dto);
+
+        Task<ApiResponse<bool>> VerfiedAccount(EmailWithOtpDto dto);
 
         Task<ApiResponse<UserResultDto>> LoginWithRefreshToken(string refreshToken);
 

@@ -21,7 +21,7 @@ namespace DoctorPatientTracking.Presentation.Controllers
         }
 
         [HttpPost("Register")]
-        public async Task<ActionResult<ApiResponse<UserResultDto>>> Register(RegisterDto register)
+        public async Task<ActionResult<ApiResponse<string>>> Register(RegisterDto register)
         {
             var result = _validatorRegister.Validate(register);
             if (!result.IsValid)
@@ -35,6 +35,18 @@ namespace DoctorPatientTracking.Presentation.Controllers
         [HttpPost("RefreshToken")]
         public async Task<ActionResult<ApiResponse<UserResultDto>>> RefreshToken(string refreshToken)
             => Ok(await _authentication.LoginWithRefreshToken(refreshToken));
+
+        [HttpPost("VerfiedAccount")]
+        public async Task<ActionResult<ApiResponse<bool>>> VerfiedAccount(EmailWithOtpDto dto)
+            => Ok(await _authentication.VerfiedAccount(dto));
+
+        [HttpPost("ForgetPassword")]
+        public async Task<ActionResult<ApiResponse<bool>>> ForgetPassword(ForgetPasswordDto dto)
+            => Ok(await _authentication.ForgetPassword(dto));
+
+        [HttpPost("ResetPassword")]
+        public async Task<ActionResult<ApiResponse<bool>>> RessetPassword(ResetPasswordDto dto)
+           => Ok(await _authentication.ResetPassword(dto));
 
         [Authorize]
         [HttpPost("ProfileImage")]
