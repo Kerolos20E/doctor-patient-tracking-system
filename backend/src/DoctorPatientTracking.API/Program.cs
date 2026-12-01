@@ -7,7 +7,7 @@ using DoctorPatientTracking.Persistence.Repositories;
 using DoctorPatientTracking.Services.Implementation;
 using DoctorPatientTracking.Services.Mappers;
 using DoctorPatientTracking.ServicesAbstraction.Contracts;
-using DoctorPatientTracking.Shared;
+using DoctorPatientTracking.Shared.Settings;
 using DoctorPatientTracking.Shared.Validator.User;
 using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -46,6 +46,7 @@ public class Program
             options.User.RequireUniqueEmail = true;
         }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
         builder.Services.Configure<JWT>(builder.Configuration.GetSection("JWT"));
+        builder.Services.Configure<Mailing>(builder.Configuration.GetSection("Mailing"));
         builder.Services.AddAuthentication(options =>
         {
             options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -107,6 +108,7 @@ public class Program
         builder.Services.AddScoped<IBookingService, BookingService>();
         builder.Services.AddScoped<IMedicineService, MedicineService>();
         builder.Services.AddScoped<IDoctorReviewService, DoctorReviewService>();
+        builder.Services.AddScoped<IMailingService, MailingService>();
         builder.Services.AddScoped<UserMapper>();
         builder.Services.AddScoped<TimeOfWorkMapper>();
         builder.Services.AddScoped<ClinicServiceMapper>();

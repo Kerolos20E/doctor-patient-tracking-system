@@ -1,4 +1,5 @@
 ﻿using DoctorPatientTracking.Shared.Dtos.User;
+using DoctorPatientTracking.Shared.Settings;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -22,10 +23,10 @@ namespace DoctorPatientTracking.Services.Implementation
         public async Task<ApiResponse<UserResultDto>> Login(LoginDto user)
         {
             var currentuser = await _userManager.FindByEmailAsync(user.Email) ??
-                throw new UnauthenticationException("Password or Email is Wrong");
+                throw new UnauthenticationException("Password or Mailing is Wrong");
 
             if (!await _userManager.CheckPasswordAsync(currentuser, user.Password))
-                throw new UnauthenticationException("Password or Email is Wrong");
+                throw new UnauthenticationException("Password or Mailing is Wrong");
 
             string token = await CreateToken(currentuser);
 

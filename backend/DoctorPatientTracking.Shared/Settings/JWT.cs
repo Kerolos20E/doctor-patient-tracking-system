@@ -1,4 +1,4 @@
-﻿namespace DoctorPatientTracking.Shared
+﻿namespace DoctorPatientTracking.Shared.Settings
 {
     public class JWT
     {
