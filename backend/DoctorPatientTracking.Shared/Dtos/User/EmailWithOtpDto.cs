@@ -1,4 +1,10 @@
-﻿namespace DoctorPatientTracking.Shared.Dtos.User
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace DoctorPatientTracking.Shared.Dtos.User
 {
-    public record EmailWithOtpDto(string Emial, string otp);
+    public record EmailWithOtpDto(string otp)
+    {
+        [EmailAddress]
+        public string Emial { get; init; } = string.Empty;
+    }
 }

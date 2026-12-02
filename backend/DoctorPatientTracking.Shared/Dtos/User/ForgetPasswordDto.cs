@@ -1,4 +1,10 @@
-﻿namespace DoctorPatientTracking.Shared.Dtos.User
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace DoctorPatientTracking.Shared.Dtos.User
 {
-    public record ForgetPasswordDto(string Emial);
+    public record ForgetPasswordDto()
+    {
+        [EmailAddress]
+        public string Emial { get; init; } = string.Empty;
+    }
 }

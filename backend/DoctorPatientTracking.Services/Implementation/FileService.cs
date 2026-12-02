@@ -71,5 +71,40 @@ namespace DoctorPatientTracking.Services.Implementation
                 // Suppress deletion errors so failures don't block the primary operation
             }
         }
+
+        public async Task<string> UploadPDFAsync(IFormFile file, string folderName, long maxSizeBytes = 10 * 1024 * 1024)
+        {
+            if (file == null || file.Length == 0)
+                throw new BadRequestException("No image file was provided.");
+
+            if (file.Length > maxSizeBytes)
+                throw new BadRequestException($"Image size exceeds maximum allowed size ({maxSizeBytes / (1024 * 1024)} MB).");
+
+            var extension = Path.GetExtension(file.FileName);
+            if (string.IsNullOrWhiteSpace(extension) || extension != ".pdf")
+                throw new BadRequestException("Invalid PDF file type. Allowed formats: PDF.");
+
+            var rootPath = _webHostEnvironment.WebRootPath;
+            if (string.IsNullOrWhiteSpace(rootPath))
+            {
+                rootPath = Path.Combine(_webHostEnvironment.ContentRootPath, "wwwroot");
+            }
+
+            var targetDirectory = Path.Combine(rootPath, "uploads", folderName);
+            if (!Directory.Exists(targetDirectory))
+            {
+                Directory.CreateDirectory(targetDirectory);
+            }
+
+            var uniqueFileName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+            var fullPath = Path.Combine(targetDirectory, uniqueFileName);
+
+            using (var stream = new FileStream(fullPath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            return $"/uploads/{folderName}/{uniqueFileName}";
+        }
     }
 }
