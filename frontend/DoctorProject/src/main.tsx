@@ -8,12 +8,13 @@ import "./styles/index.css";
 // import QueuePage from "./pages/patient/QueuePage";
 // import PrescriptionPage from "./pages/clinic/PrescriptionPage";
 // import TodayPatientsPage from "./pages/clinic/TodayPatientsPage";
-import DashboardHomePage from "./pages/clinic/DashboardHomePage";
+// import DashboardHomePage from "./pages/clinic/DashboardHomePage";
+import PatientLoginPage from "./pages/patient/PatientLoginPage";
 // import BookAppointmentPage from "@/pages/patient/BookAppointmentPage";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     {/* <BookAppointmentPage /> */}
-    <DashboardHomePage />
+    <PatientLoginPage />
   </StrictMode>
 );
