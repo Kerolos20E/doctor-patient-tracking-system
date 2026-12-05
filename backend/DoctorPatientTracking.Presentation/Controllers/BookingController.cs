@@ -6,7 +6,8 @@ using FluentValidation;
 namespace DoctorPatientTracking.Presentation.Controllers
 {
     [Authorize]
-    public class BookingController(IBookingService _bookingService, IValidator<CreateBookingBySecretaryDto> _validator) : ApiController
+    public class BookingController(IBookingService _bookingService, IValidator<CreateBookingBySecretaryDto> _validator
+        , IPaymobServices _paymob) : ApiController
     {
         [HttpPost("SecretaryBooking")]
         [Authorize(Roles = "Secretary,Doctor")]
@@ -52,6 +53,12 @@ namespace DoctorPatientTracking.Presentation.Controllers
                 return Unauthorized();
 
             return Ok(await _bookingService.GetMyQueuePosition(patientId.Value));
+        }
+
+        [HttpGet("TestAuthPaymob")]
+        public async Task<ActionResult<string>> TestAuthPaymob()
+        {
+            return Ok(await _paymob.GetAuthTokenAsync());
         }
     }
 }

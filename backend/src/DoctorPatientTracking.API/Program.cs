@@ -47,6 +47,8 @@ public class Program
         }).AddEntityFrameworkStores<ApplicationDbContext>().AddDefaultTokenProviders();
         builder.Services.Configure<JWT>(builder.Configuration.GetSection("JWT"));
         builder.Services.Configure<Mailing>(builder.Configuration.GetSection("Mailing"));
+        builder.Services.Configure<Paymob>(builder.Configuration.GetSection("Paymob"));
+        builder.Services.AddHttpClient<IPaymobServices, PaymobServices>();
         builder.Services.AddAuthentication(options =>
         {
             options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -110,7 +112,7 @@ public class Program
         builder.Services.AddScoped<IDoctorReviewService, DoctorReviewService>();
         builder.Services.AddScoped<IMailingService, MailingService>();
         builder.Services.AddScoped<IOtpService, OtpService>();
-        builder.Services.AddScoped<IMedicalTestService, MedicalTestService>();
+        builder.Services.AddScoped<IPaymobServices, PaymobServices>();
         builder.Services.AddScoped<UserMapper>();
         builder.Services.AddScoped<TimeOfWorkMapper>();
         builder.Services.AddScoped<ClinicServiceMapper>();
