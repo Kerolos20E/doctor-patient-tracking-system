@@ -1,7 +1,11 @@
-﻿namespace DoctorPatientTracking.ServicesAbstraction.Contracts
+﻿using DoctorPatientTracking.Shared.Dtos.Paymob;
+
+namespace DoctorPatientTracking.ServicesAbstraction.Contracts
 {
     public interface IPaymobServices
     {
-        public Task<string> GetAuthTokenAsync();
+        Task<string> GetPeymentLinkAsync(decimal amount);
+
+        bool VerifyHmac(PaymobTransaction? model, string receivedHmac);
     }
 }

@@ -1,5 +1,6 @@
 using DoctorPatientTracking.Domain.Exceptions;
 using DoctorPatientTracking.Shared.Dtos.Booking;
+using DoctorPatientTracking.Shared.Dtos.Paymob;
 using DoctorPatientTracking.Shared.Dtos.Queue;
 using FluentValidation;
 
@@ -56,9 +57,23 @@ namespace DoctorPatientTracking.Presentation.Controllers
         }
 
         [HttpGet("TestAuthPaymob")]
-        public async Task<ActionResult<string>> TestAuthPaymob()
+        public async Task<ActionResult<string>> TestAuthPaymob(decimal amount)
         {
-            return Ok(await _paymob.GetAuthTokenAsync());
+            return Ok(await _paymob.GetPeymentLinkAsync(amount));
+        }
+
+        [AllowAnonymous]
+        [HttpPost("PaymentCheck")]
+        public async Task<ActionResult<bool>> PaymentCheckAsync([FromQuery] string hmac,
+           [FromBody] PaymobWebhookResponse model)
+        {
+            if (model.Obj.Success && !model.Obj.Pending && _paymob.VerifyHmac(model.Obj, hmac))
+            {
+                Console.WriteLine("Payment OK");
+                return true;
+            }
+            else Console.WriteLine("Payment NO");
+            return Ok(true);
         }
     }
 }
