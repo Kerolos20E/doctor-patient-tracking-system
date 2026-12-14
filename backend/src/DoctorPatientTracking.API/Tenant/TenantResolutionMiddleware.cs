@@ -11,6 +11,12 @@ namespace DoctorPatientTracking.API.Tenant
     {
         public async Task InvokeAsync(HttpContext http, ITenantProvider tenant, ApplicationDbContext db)
         {
+            if (http.Request.Path.StartsWithSegments("/api/onboarding", StringComparison.OrdinalIgnoreCase))
+            {
+                await next(http);
+                return;
+            }
+
             // 1. Check X-Tenant-Id header
             if (http.Request.Headers.TryGetValue("X-Tenant-Id", out var tenantIdHeader) &&
                 Guid.TryParse(tenantIdHeader, out var directTenantId))

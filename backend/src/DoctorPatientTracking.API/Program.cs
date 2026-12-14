@@ -105,6 +105,8 @@ public class Program
         builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
         builder.Services.AddScoped<ITimeOfWorkService, TimeOfWorkService>();
         builder.Services.AddScoped<IDaysTimeWorkRepo, DaysTimeWorkRepo>();
+        builder.Services.AddScoped<ITenantRepo, TenantRepo>();
+        builder.Services.AddScoped<ITenantClinicService, TenantClinicService>();
         builder.Services.AddScoped<IHolidaysService, HolidaysService>();
         builder.Services.AddScoped<IHolidaysRepo, HolidaysRepo>();
         builder.Services.AddScoped<IBookingService, BookingService>();
