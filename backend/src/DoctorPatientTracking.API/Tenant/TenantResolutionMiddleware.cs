@@ -21,6 +21,12 @@ namespace DoctorPatientTracking.API.Tenant
             if (http.Request.Headers.TryGetValue("X-Tenant-Id", out var tenantIdHeader) &&
                 Guid.TryParse(tenantIdHeader, out var directTenantId))
             {
+                if (!await IsTenantActiveAsync(directTenantId, cache, db))
+                {
+                    http.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return;
+                }
+
                 tenant.SetTenant(directTenantId);
             }
             // 2. Check X-Subdomain header
@@ -29,10 +35,13 @@ namespace DoctorPatientTracking.API.Tenant
             {
                 var sub = subdomainHeader.ToString().ToLowerInvariant();
                 var tenantId = await GetTenantIdBySubdomain(sub, cache, db);
-                if (tenantId.HasValue)
+                if (tenantId is null)
                 {
-                    tenant.SetTenant(tenantId.Value);
+                    http.Response.StatusCode = StatusCodes.Status404NotFound;
+                    return;
                 }
+
+                tenant.SetTenant(tenantId.Value);
             }
             // 3. Check Host subdomain
             else
@@ -60,14 +69,33 @@ namespace DoctorPatientTracking.API.Tenant
 
         private static async Task<Guid?> GetTenantIdBySubdomain(string subdomain, IMemoryCache cache, ApplicationDbContext db)
         {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
             return await cache.GetOrCreateAsync<Guid?>($"tenant:{subdomain}", async entry =>
             {
                 entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
 
                 return await db.TenantClinics.AsNoTracking()
-                    .Where(t => t.Subdomain == subdomain && t.Status == TenantStatus.Active)
+                    .Where(t => t.Subdomain == subdomain
+                             && t.Status == TenantStatus.Active
+                             && t.SubscriptionExpiryDate >= today)
                     .Select(t => (Guid?)t.Id)
                     .FirstOrDefaultAsync();
+            });
+        }
+
+        private static async Task<bool> IsTenantActiveAsync(Guid tenantId, IMemoryCache cache, ApplicationDbContext db)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+
+            return await cache.GetOrCreateAsync($"tenant:active:{tenantId}", async entry =>
+            {
+                entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5);
+
+                return await db.TenantClinics.AsNoTracking()
+                    .AnyAsync(t => t.Id == tenantId
+                                && t.Status == TenantStatus.Active
+                                && t.SubscriptionExpiryDate >= today);
             });
         }
     }
