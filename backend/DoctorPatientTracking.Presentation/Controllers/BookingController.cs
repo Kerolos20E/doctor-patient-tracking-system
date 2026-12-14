@@ -10,8 +10,7 @@ namespace DoctorPatientTracking.Presentation.Controllers
     public class BookingController(
         IBookingService _bookingService,
         IValidator<CreateBookingBySecretaryDto> _validator,
-        IValidator<CreateOnlineBookingDto> _onlineValidator,
-        IPaymobServices _paymob) : ApiController
+        IValidator<CreateOnlineBookingDto> _onlineValidator) : ApiController
     {
         [HttpPost("SecretaryBooking")]
         [Authorize(Roles = "Secretary,Doctor")]
@@ -75,12 +74,6 @@ namespace DoctorPatientTracking.Presentation.Controllers
                 return Unauthorized();
 
             return Ok(await _bookingService.GetMyQueuePosition(patientId.Value));
-        }
-
-        [HttpGet("TestAuthPaymob")]
-        public async Task<ActionResult<string>> TestAuthPaymob(decimal amount)
-        {
-            return Ok(await _paymob.GetPeymentLinkAsync(amount));
         }
 
         [AllowAnonymous]
