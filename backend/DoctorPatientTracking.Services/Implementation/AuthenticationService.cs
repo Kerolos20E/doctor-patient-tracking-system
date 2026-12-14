@@ -50,7 +50,7 @@ namespace DoctorPatientTracking.Services.Implementation
             }
             await _userManager.AddToRoleAsync(originalUser, "Patient");
 
-            _otpService.SendOtp(originalUser.Id, originalUser.Email!);
+            await _otpService.SendOtp(originalUser.Id, originalUser.Email!);
             return ApiResponse<bool>.Success(true, "Sent your otp.");
         }
 
@@ -159,7 +159,7 @@ namespace DoctorPatientTracking.Services.Implementation
             var user = await _userManager.FindByEmailAsync(dto.Emial) ??
                 throw new NotFoundException("Not Found Account with this email.");
 
-            _otpService.SendOtp(user.Id, user.Email!);
+            await _otpService.SendOtp(user.Id, user.Email!);
 
             return ApiResponse<bool>.Success(true, "Sent OTP.");
         }

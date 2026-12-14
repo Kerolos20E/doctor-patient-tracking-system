@@ -2,7 +2,7 @@
 {
     public interface IOtpService
     {
-        void SendOtp(Guid userId, string email);
+        Task SendOtp(Guid userId, string email);
 
         Task<bool> VerifyOtp(Guid userId, string otp);
     }

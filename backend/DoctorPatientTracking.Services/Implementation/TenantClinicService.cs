@@ -44,7 +44,7 @@ namespace DoctorPatientTracking.Services.Implementation
             await _userManager.AddToRoleAsync(doctor, "Doctor");
             await _unitOfWork.SaveChanagesAsync();
 
-            _otpService.SendOtp(doctor.Id, doctor.Email!);
+            await _otpService.SendOtp(doctor.Id, doctor.Email!);
             return ApiResponse<bool>.Success(true, "Sent your otp.");
         }
 
