@@ -1,7 +1,9 @@
 using DoctorPatientTracking.Shared.Dtos.Booking;
+using DoctorPatientTracking.Shared.Dtos.Paymob;
 using DoctorPatientTracking.Shared.Dtos.Queue;
 using DoctorPatientTracking.Shared.Enums;
 using Microsoft.AspNetCore.Identity;
+using System.Globalization;
 
 namespace DoctorPatientTracking.Services.Implementation
 {
@@ -10,30 +12,15 @@ namespace DoctorPatientTracking.Services.Implementation
         UserManager<ApplicationUser> _userManager,
         ITenantProvider _tenant,
         IHolidaysRepo _holidaysRepo,
+        IBookingRepo _bookingRepo,
+        IPaymobServices _paymob,
         BookingMapper _mapper) : IBookingService
     {
         public async Task<ApiResponse<BookingResultDto>> CreateBookingBySecretary(CreateBookingBySecretaryDto dto)
         {
             _tenant.CheckHasTenant();
 
-            var today = DateOnly.FromDateTime(DateTime.UtcNow);
-            if (dto.AppointmentDate != today)
-                throw new BadRequestException("Cannot book an appointment without same day");
-
-            var holiday = await _holidaysRepo.GetByDate(dto.AppointmentDate);
-            if (holiday is not null)
-                throw new BadRequestException("The clinic is closed on this date (Holiday).");
-
-            var bookingDay = MapToClinicDay(dto.AppointmentDate.DayOfWeek);
-            var workingDays = await _unitOfWork.GetGenericRepo<DaysTimeWork>().GetAllAsync();
-            if (!workingDays.Any(w => w.Day == bookingDay))
-                throw new BadRequestException($"The clinic is closed on {bookingDay}.");
-
-            var service = await _unitOfWork.GetGenericRepo<ClinicService>().GetByIdAsync(dto.ClinicServiceId);
-            if (service is null)
-                throw new NotFoundException("Clinic service not found.");
-            if (!service.IsActive)
-                throw new BadRequestException("This clinic service is currently inactive.");
+            var service = await ValidateBookingSlotAndServiceAsync(dto.AppointmentDate, dto.ClinicServiceId);
 
             var normalizedPhone = Helper.NormalizePhone(dto.Phone ?? string.Empty);
             if (string.IsNullOrWhiteSpace(normalizedPhone))
@@ -75,24 +62,7 @@ namespace DoctorPatientTracking.Services.Implementation
                 await _userManager.AddToRoleAsync(patient, "Patient");
             }
 
-            var activeQueueSpec = new ActiveQueueByPatientAndDateSpecification(patient.Id, dto.AppointmentDate);
-            var existingQueue = await _unitOfWork.GetGenericRepo<ClinicQueue>().GetByIdAsync(activeQueueSpec);
-            if (existingQueue is not null)
-                throw new ConflictException("The patient already has an active appointment on this date.");
-
-            var latestQueueSpec = new QueuesByDateSpecification(dto.AppointmentDate);
-            var lastQueue = await _unitOfWork.GetGenericRepo<ClinicQueue>().GetByIdAsync(latestQueueSpec);
-            int nextQueueNumber = (lastQueue?.QueueNumber ?? 0) + 1;
-
-            var queue = new ClinicQueue
-            {
-                Id = Guid.CreateVersion7(),
-                AppointmentDate = dto.AppointmentDate,
-                ClinicServiceId = service.Id,
-                PatientId = patient.Id,
-                QueueNumber = nextQueueNumber,
-                Status = ClinicQueueStatus.Waiting
-            };
+            var queue = await CreateQueueEntryAsync(patient.Id, service.Id, dto.AppointmentDate);
 
             var booking = new Booking
             {
@@ -111,6 +81,147 @@ namespace DoctorPatientTracking.Services.Implementation
 
             var result = _mapper.ToResult(booking, queue, patient, service);
             return ApiResponse<BookingResultDto>.Success(result, "Booking created successfully.");
+        }
+
+        public async Task<ApiResponse<OnlineBookingResultDto>> CreateOnlineBooking(Guid patientId, CreateOnlineBookingDto dto)
+        {
+            _tenant.CheckHasTenant();
+
+            var service = await ValidateBookingSlotAndServiceAsync(dto.AppointmentDate, dto.ClinicServiceId);
+
+            var patient = await _userManager.FindByIdAsync(patientId.ToString());
+            if (patient is null || patient.TenantId != _tenant.TenantId)
+                throw new NotFoundException("Patient not found.");
+
+            var queue = await CreateQueueEntryAsync(patient.Id, service.Id, dto.AppointmentDate);
+
+            var billingData = new PaymobBillingData
+            {
+                FirstName = patient.FirstName,
+                LastName = patient.LastName,
+                Email = patient.Email ?? "patient@clinic.local",
+                PhoneNumber = patient.PhoneNumber ?? "+201000000000"
+            };
+
+            var paymentResult = await _paymob.CreatePaymentLinkAsync(service.Price, billingData);
+
+            var booking = new Booking
+            {
+                Id = Guid.CreateVersion7(),
+                ClinicQueueId = queue.Id,
+                Amount = service.Price,
+                PaymentMethod = PaymentMethod.Online,
+                Status = BookingStatus.Pending,
+                OrderId = paymentResult.OrderId,
+                CreatedAt = DateTime.UtcNow
+            };
+
+            await _unitOfWork.GetGenericRepo<ClinicQueue>().AddAsync(queue);
+            await _unitOfWork.GetGenericRepo<Booking>().AddAsync(booking);
+            await _unitOfWork.SaveChanagesAsync();
+
+            var result = new OnlineBookingResultDto
+            {
+                Booking = _mapper.ToResult(booking, queue, patient, service),
+                PaymentUrl = paymentResult.PaymentUrl,
+                OrderId = paymentResult.OrderId
+            };
+
+            return ApiResponse<OnlineBookingResultDto>.Success(result, "Online booking created. Please complete payment via Paymob.");
+        }
+
+        public async Task<bool> HandlePaymobWebhookAsync(string hmac, PaymobWebhookResponse model)
+        {
+            if (model?.Obj?.Order is null || string.IsNullOrWhiteSpace(hmac))
+                return false;
+
+            if (!_paymob.VerifyHmac(model.Obj, hmac))
+                return false;
+
+            string orderId = model.Obj.Order.Id.ToString(CultureInfo.InvariantCulture);
+            var booking = await _bookingRepo.GetByOrderIdIgnoringTenantAsync(orderId);
+            if (booking is null)
+                return false;
+
+            _tenant.SetTenant(booking.TenantId);
+
+            string transactionId = model.Obj.Id.ToString(CultureInfo.InvariantCulture);
+            if (booking.Status == BookingStatus.Completed && booking.TransactionId == transactionId)
+                return true;
+
+            if (model.Obj.Success && !model.Obj.Pending && !model.Obj.ErrorOccured)
+            {
+                booking.Status = BookingStatus.Completed;
+                booking.PaidAt = DateTime.UtcNow;
+                booking.TransactionId = transactionId;
+
+                _unitOfWork.GetGenericRepo<Booking>().Update(booking);
+                await _unitOfWork.SaveChanagesAsync();
+                return true;
+            }
+
+            if (!model.Obj.Pending && booking.Status == BookingStatus.Pending)
+            {
+                booking.Status = BookingStatus.Cancelled;
+                booking.TransactionId = transactionId;
+
+                if (booking.ClinicQueue is not null && booking.ClinicQueue.Status == ClinicQueueStatus.Waiting)
+                {
+                    booking.ClinicQueue.Status = ClinicQueueStatus.Cancelled;
+                    _unitOfWork.GetGenericRepo<ClinicQueue>().Update(booking.ClinicQueue);
+                }
+
+                _unitOfWork.GetGenericRepo<Booking>().Update(booking);
+                await _unitOfWork.SaveChanagesAsync();
+            }
+
+            return false;
+        }
+
+        private async Task<ClinicService> ValidateBookingSlotAndServiceAsync(DateOnly appointmentDate, Guid clinicServiceId)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            if (appointmentDate != today)
+                throw new BadRequestException("Cannot book an appointment without same day");
+
+            var holiday = await _holidaysRepo.GetByDate(appointmentDate);
+            if (holiday is not null)
+                throw new BadRequestException("The clinic is closed on this date (Holiday).");
+
+            var bookingDay = MapToClinicDay(appointmentDate.DayOfWeek);
+            var workingDays = await _unitOfWork.GetGenericRepo<DaysTimeWork>().GetAllAsync();
+            if (!workingDays.Any(w => w.Day == bookingDay))
+                throw new BadRequestException($"The clinic is closed on {bookingDay}.");
+
+            var service = await _unitOfWork.GetGenericRepo<ClinicService>().GetByIdAsync(clinicServiceId);
+            if (service is null)
+                throw new NotFoundException("Clinic service not found.");
+            if (!service.IsActive)
+                throw new BadRequestException("This clinic service is currently inactive.");
+
+            return service;
+        }
+
+        private async Task<ClinicQueue> CreateQueueEntryAsync(Guid patientId, Guid clinicServiceId, DateOnly appointmentDate)
+        {
+            var activeQueueSpec = new ActiveQueueByPatientAndDateSpecification(patientId, appointmentDate);
+            var existingQueue = await _unitOfWork.GetGenericRepo<ClinicQueue>().GetByIdAsync(activeQueueSpec);
+            if (existingQueue is not null)
+                throw new ConflictException("The patient already has an active appointment on this date.");
+
+            var latestQueueSpec = new QueuesByDateSpecification(appointmentDate);
+            var lastQueue = await _unitOfWork.GetGenericRepo<ClinicQueue>().GetByIdAsync(latestQueueSpec);
+            int nextQueueNumber = (lastQueue?.QueueNumber ?? 0) + 1;
+
+            return new ClinicQueue
+            {
+                Id = Guid.CreateVersion7(),
+                AppointmentDate = appointmentDate,
+                ClinicServiceId = clinicServiceId,
+                PatientId = patientId,
+                QueueNumber = nextQueueNumber,
+                Status = ClinicQueueStatus.Waiting
+            };
         }
 
         public async Task<ApiResponse<bool>> CancelBookingByPatient(Guid bookingId, Guid patientId)

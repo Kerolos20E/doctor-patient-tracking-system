@@ -7,8 +7,11 @@ using FluentValidation;
 namespace DoctorPatientTracking.Presentation.Controllers
 {
     [Authorize]
-    public class BookingController(IBookingService _bookingService, IValidator<CreateBookingBySecretaryDto> _validator
-        , IPaymobServices _paymob) : ApiController
+    public class BookingController(
+        IBookingService _bookingService,
+        IValidator<CreateBookingBySecretaryDto> _validator,
+        IValidator<CreateOnlineBookingDto> _onlineValidator,
+        IPaymobServices _paymob) : ApiController
     {
         [HttpPost("SecretaryBooking")]
         [Authorize(Roles = "Secretary,Doctor")]
@@ -21,6 +24,24 @@ namespace DoctorPatientTracking.Presentation.Controllers
                 throw new BadRequestException(errors);
             }
             return Ok(await _bookingService.CreateBookingBySecretary(dto));
+        }
+
+        [HttpPost("OnlineBooking")]
+        [Authorize(Roles = "Patient")]
+        public async Task<ActionResult<ApiResponse<OnlineBookingResultDto>>> CreateOnline(CreateOnlineBookingDto dto)
+        {
+            var result = _onlineValidator.Validate(dto);
+            if (!result.IsValid)
+            {
+                string errors = string.Join(',', result.Errors.Select(e => e.ErrorMessage));
+                throw new BadRequestException(errors);
+            }
+
+            var patientId = GetCurrentUserId();
+            if (patientId is null)
+                return Unauthorized();
+
+            return Ok(await _bookingService.CreateOnlineBooking(patientId.Value, dto));
         }
 
         [HttpPut("Cancel/{id:guid}")]
@@ -67,13 +88,8 @@ namespace DoctorPatientTracking.Presentation.Controllers
         public async Task<ActionResult<bool>> PaymentCheckAsync([FromQuery] string hmac,
            [FromBody] PaymobWebhookResponse model)
         {
-            if (model.Obj.Success && !model.Obj.Pending && _paymob.VerifyHmac(model.Obj, hmac))
-            {
-                Console.WriteLine("Payment OK");
-                return true;
-            }
-            else Console.WriteLine("Payment NO");
-            return Ok(true);
+            var handled = await _bookingService.HandlePaymobWebhookAsync(hmac, model);
+            return Ok(handled);
         }
     }
 }

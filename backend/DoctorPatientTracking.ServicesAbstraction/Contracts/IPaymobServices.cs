@@ -6,6 +6,8 @@ namespace DoctorPatientTracking.ServicesAbstraction.Contracts
     {
         Task<string> GetPeymentLinkAsync(decimal amount);
 
+        Task<PaymobPaymentResult> CreatePaymentLinkAsync(decimal amount, PaymobBillingData? billingData = null);
+
         bool VerifyHmac(PaymobTransaction? model, string receivedHmac);
     }
 }

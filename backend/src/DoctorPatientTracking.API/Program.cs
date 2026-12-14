@@ -108,11 +108,11 @@ public class Program
         builder.Services.AddScoped<IHolidaysService, HolidaysService>();
         builder.Services.AddScoped<IHolidaysRepo, HolidaysRepo>();
         builder.Services.AddScoped<IBookingService, BookingService>();
+        builder.Services.AddScoped<IBookingRepo, BookingRepo>();
         builder.Services.AddScoped<IMedicineService, MedicineService>();
         builder.Services.AddScoped<IDoctorReviewService, DoctorReviewService>();
         builder.Services.AddScoped<IMailingService, MailingService>();
         builder.Services.AddScoped<IOtpService, OtpService>();
-        builder.Services.AddScoped<IPaymobServices, PaymobServices>();
         builder.Services.AddScoped<UserMapper>();
         builder.Services.AddScoped<TimeOfWorkMapper>();
         builder.Services.AddScoped<ClinicServiceMapper>();
