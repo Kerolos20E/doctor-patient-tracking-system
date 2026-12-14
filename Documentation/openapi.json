@@ -442,6 +442,55 @@
         }
       }
     },
+    "/api/Booking/OnlineBooking": {
+      "post": {
+        "tags": [
+          "Booking"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOnlineBookingDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOnlineBookingDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOnlineBookingDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfOnlineBookingResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfOnlineBookingResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOfOnlineBookingResultDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/Booking/Cancel/{id}": {
       "put": {
         "tags": [
@@ -619,6 +668,64 @@
               "text/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiResponseOfPatientQueuePositionDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Booking/PaymentCheck": {
+      "post": {
+        "tags": [
+          "Booking"
+        ],
+        "parameters": [
+          {
+            "name": "hmac",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymobWebhookResponse"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymobWebhookResponse"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymobWebhookResponse"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "boolean"
                 }
               }
             }
@@ -1652,26 +1759,15 @@
         "tags": [
           "MedicineContoller"
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "string"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "type": "string"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "type": "string"
-              }
+        "parameters": [
+          {
+            "name": "medicineName",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
-          },
-          "required": true
-        },
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1696,51 +1792,48 @@
         }
       }
     },
-    "/api/TestEmail": {
+    "/api/onboarding/register": {
       "post": {
         "tags": [
-          "TestEmail"
+          "TenantClinic"
         ],
-        "parameters": [
-          {
-            "name": "to",
-            "in": "query",
-            "schema": {
-              "type": "string"
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClinicRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClinicRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClinicRequest"
+              }
             }
           },
-          {
-            "name": "subject",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "body",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "text/plain": {
                 "schema": {
-                  "type": "boolean"
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
                 }
               },
               "application/json": {
                 "schema": {
-                  "type": "boolean"
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
                 }
               },
               "text/json": {
                 "schema": {
-                  "type": "boolean"
+                  "$ref": "#/components/schemas/ApiResponseOfboolean"
                 }
               }
             }
@@ -2266,6 +2359,39 @@
           }
         }
       },
+      "ApiResponseOfOnlineBookingResultDto": {
+        "type": "object",
+        "properties": {
+          "isSuccess": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OnlineBookingResultDto"
+              }
+            ]
+          },
+          "errors": {
+            "type": [
+              "null",
+              "object"
+            ],
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
       "ApiResponseOfPagenatedResultOfDoctorReviewResultDto": {
         "type": "object",
         "properties": {
@@ -2761,6 +2887,50 @@
           }
         }
       },
+      "CreateClinicRequest": {
+        "type": "object",
+        "properties": {
+          "nameOfClinic": {
+            "type": "string"
+          },
+          "specialty": {
+            "type": "string"
+          },
+          "governorate": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "addressDetails": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "addressLocationUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subdomain": {
+            "type": "string"
+          },
+          "phoneNumber": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "durationOfSubscription": {
+            "$ref": "#/components/schemas/DurationOfSubscription"
+          },
+          "doctor": {
+            "$ref": "#/components/schemas/RegisterDto"
+          }
+        }
+      },
       "CreateDoctorReviewDto": {
         "type": "object",
         "properties": {
@@ -2786,6 +2956,19 @@
             "items": {
               "$ref": "#/components/schemas/ReviewMedicineItemDto"
             }
+          }
+        }
+      },
+      "CreateOnlineBookingDto": {
+        "type": "object",
+        "properties": {
+          "clinicServiceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "appointmentDate": {
+            "type": "string",
+            "format": "date"
           }
         }
       },
@@ -2908,25 +3091,24 @@
           }
         }
       },
+      "DurationOfSubscription": {
+        "type": "integer"
+      },
       "EmailWithOtpDto": {
         "required": [
-          "emial",
           "otp"
         ],
         "type": "object",
         "properties": {
-          "emial": {
+          "otp": {
             "type": "string"
           },
-          "otp": {
+          "emial": {
             "type": "string"
           }
         }
       },
       "ForgetPasswordDto": {
-        "required": [
-          "emial"
-        ],
         "type": "object",
         "properties": {
           "emial": {
@@ -2961,6 +3143,20 @@
             "type": "string"
           },
           "password": {
+            "type": "string"
+          }
+        }
+      },
+      "OnlineBookingResultDto": {
+        "type": "object",
+        "properties": {
+          "booking": {
+            "$ref": "#/components/schemas/BookingResultDto"
+          },
+          "paymentUrl": {
+            "type": "string"
+          },
+          "orderId": {
             "type": "string"
           }
         }
@@ -3071,6 +3267,123 @@
       "PaymentMethod": {
         "type": "integer"
       },
+      "PaymobOrder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "PaymobSourceData": {
+        "type": "object",
+        "properties": {
+          "pan": {
+            "type": "string"
+          },
+          "sub_type": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      },
+      "PaymobTransaction": {
+        "type": "object",
+        "properties": {
+          "amount_cents": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "error_occured": {
+            "type": "boolean"
+          },
+          "has_parent_transaction": {
+            "type": "boolean"
+          },
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "integration_id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "is_3d_secure": {
+            "type": "boolean"
+          },
+          "is_auth": {
+            "type": "boolean"
+          },
+          "is_capture": {
+            "type": "boolean"
+          },
+          "is_refunded": {
+            "type": "boolean"
+          },
+          "is_standalone_payment": {
+            "type": "boolean"
+          },
+          "is_void": {
+            "type": "boolean"
+          },
+          "order": {
+            "$ref": "#/components/schemas/PaymobOrder"
+          },
+          "owner": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "pending": {
+            "type": "boolean"
+          },
+          "source_data": {
+            "$ref": "#/components/schemas/PaymobSourceData"
+          },
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PaymobWebhookResponse": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "obj": {
+            "$ref": "#/components/schemas/PaymobTransaction"
+          }
+        }
+      },
       "QueueItemDto": {
         "type": "object",
         "properties": {
@@ -3132,16 +3445,14 @@
       },
       "ResetPasswordDto": {
         "required": [
-          "email",
-          "otp",
-          "newPassword"
+          "otp"
         ],
         "type": "object",
         "properties": {
-          "email": {
+          "otp": {
             "type": "string"
           },
-          "otp": {
+          "email": {
             "type": "string"
           },
           "newPassword": {
@@ -3415,7 +3726,7 @@
       "name": "MedicineContoller"
     },
     {
-      "name": "TestEmail"
+      "name": "TenantClinic"
     },
     {
       "name": "TimeWork"
